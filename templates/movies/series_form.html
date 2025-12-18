@@ -1,0 +1,183 @@
+<!-- templates/movies/series_form.html -->
+{% extends 'base.html' %}
+{% load crispy_forms_tags %}
+
+{% block title %}{{ title }} - QazaqFilm{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-10 col-lg-8">
+        <div class="card shadow">
+            <div class="card-header bg-primary text-white">
+                <h3 class="mb-0"><i class="fas fa-edit"></i> {{ title }}</h3>
+            </div>
+            <div class="card-body">
+                <form method="post" enctype="multipart/form-data" novalidate>
+                    {% csrf_token %}
+                    
+                    <div class="row">
+                        <div class="col-md-6">
+                            {{ form.title|as_crispy_field }}
+                        </div>
+                        <div class="col-md-3">
+                            {{ form.year|as_crispy_field }}
+                        </div>
+                        <div class="col-md-3">
+                            {{ form.duration|as_crispy_field }}
+                        </div>
+                    </div>
+                    
+                    <div class="row">
+                        <div class="col-md-2">
+                            {{ form.seasons|as_crispy_field }}
+                        </div>
+                        <div class="col-md-2">
+                            {{ form.episodes|as_crispy_field }}
+                        </div>
+                        <div class="col-md-2">
+                            {{ form.age_rating|as_crispy_field }}
+                        </div>
+                        <div class="col-md-2">
+                            {{ form.rating|as_crispy_field }}
+                        </div>
+                        <div class="col-md-2">
+                            {{ form.poster|as_crispy_field }}
+                        </div>
+                        <div class="col-md-2">
+                            {{ form.trailer|as_crispy_field }}
+                        </div>
+                    </div>
+                    
+                    <div class="row">
+                        <div class="col-md-6">
+                            {{ form.genres|as_crispy_field }}
+                        </div>
+                        <div class="col-md-6">
+                            {{ form.countries|as_crispy_field }}
+                        </div>
+                    </div>
+                    
+                    {{ form.description|as_crispy_field }}
+                    
+                    <div class="row">
+                        <div class="col-md-6">
+                            {{ form.actors|as_crispy_field }}
+                        </div>
+                        <div class="col-md-6">
+                            {{ form.directors|as_crispy_field }}
+                        </div>
+                    </div>
+                    
+                    <!-- Трейлер туралы ақпарат -->
+                    <div class="alert alert-info mt-3">
+                        <h5><i class="fas fa-info-circle"></i> Трейлер туралы ақпарат</h5>
+                        <ul class="mb-0">
+                            <li>Трейлер үшін MP4, AVI, MKV, MOV немесе WebM форматтарын қолданыңыз</li>
+                            <li>Максималды өлшем: 100MB</li>
+                            <li>Ұсынылатын формат: MP4 (ең жақсы қолдау)</li>
+                            <li>Видео атауында орыс немесе қазақ әріптерін қолданбаңыз</li>
+                        </ul>
+                    </div>
+                    
+                    <!-- Мұрны жүктелген трейлер туралы ақпарат -->
+                    {% if object and object.trailer %}
+                    <div class="alert alert-success mt-2">
+                        <i class="fas fa-check-circle"></i> Қазіргі трейлер:
+                        <strong>
+                            {% with object.trailer.name as trailer_name %}
+                                {{ trailer_name|slice:"9:" }}
+                            {% endwith %}
+                        </strong>
+                        ({{ object.get_file_extension|upper }})
+                        <br>
+                        <small>Жаңа файл жүктесеңіз, ескі файл ауыстырылады</small>
+                    </div>
+                    {% endif %}
+                    
+                    <div class="mt-4">
+                        <button type="submit" class="btn btn-primary">
+                            <i class="fas fa-save"></i> Сақтау
+                        </button>
+                        {% if object %}
+                        <a href="{% url 'series_detail' object.pk %}" class="btn btn-secondary">
+                            <i class="fas fa-times"></i> Болдырмау
+                        </a>
+                        {% else %}
+                        <a href="{% url 'series_list' %}" class="btn btn-secondary">
+                            <i class="fas fa-times"></i> Болдырмау
+                        </a>
+                        {% endif %}
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- CSS стильдері -->
+<style>
+.video-preview {
+    max-width: 100%;
+    height: auto;
+    border-radius: 8px;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+}
+
+.file-upload-info {
+    font-size: 0.9rem;
+    color: #6c757d;
+}
+</style>
+
+<!-- JavaScript трейлер превью үшін -->
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const trailerInput = document.getElementById('id_trailer');
+    const videoPreview = document.createElement('video');
+    videoPreview.className = 'video-preview mt-2 d-none';
+    videoPreview.controls = true;
+    videoPreview.style.maxWidth = '300px';
+    
+    if (trailerInput) {
+        trailerInput.parentNode.appendChild(videoPreview);
+        
+        trailerInput.addEventListener('change', function(e) {
+            const file = e.target.files[0];
+            if (file && file.type.startsWith('video/')) {
+                const videoURL = URL.createObjectURL(file);
+                videoPreview.src = videoURL;
+                videoPreview.classList.remove('d-none');
+                
+                // Файл ақпаратын көрсету
+                const fileName = file.name;
+                const fileSize = (file.size / (1024*1024)).toFixed(2);
+                const fileInfo = document.createElement('div');
+                fileInfo.className = 'alert alert-success mt-2';
+                fileInfo.innerHTML = `
+                    <i class="fas fa-check-circle"></i> Таңдалған файл:
+                    <strong>${fileName}</strong> (${fileSize} MB)
+                `;
+                
+                // Ескі ақпаратты жою
+                const oldInfo = trailerInput.parentNode.querySelector('.file-info');
+                if (oldInfo) oldInfo.remove();
+                
+                fileInfo.className = 'file-info alert alert-success mt-2';
+                trailerInput.parentNode.appendChild(fileInfo);
+                
+                // 30 секундтан кейін URL-ді босату
+                setTimeout(() => URL.revokeObjectURL(videoURL), 30000);
+            } else {
+                videoPreview.classList.add('d-none');
+                videoPreview.src = '';
+            }
+        });
+    }
+    
+    // Ескі трейлер ақпаратын көрсету
+    {% if object and object.trailer %}
+    // Бұл бөлік Django template арқылы жасалды
+    {% endif %}
+});
+</script>
+{% endblock %}

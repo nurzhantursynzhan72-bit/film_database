@@ -1,0 +1,342 @@
+<!-- templates/movies/movie_detail.html -->
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}{{ movie.title }} - QazaqFilm{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-md-4 mb-4">
+        <div class="card">
+            {% if movie.poster %}
+            <img src="{{ movie.poster.url }}" class="card-img-top" alt="{{ movie.title }}">
+            {% else %}
+            <div class="card-img-top d-flex align-items-center justify-content-center bg-light" style="height: 500px;">
+                <i class="fas fa-film fa-5x text-muted"></i>
+            </div>
+            {% endif %}
+            
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <span class="badge bg-warning text-dark fs-6">
+                        <i class="fas fa-star"></i> {{ movie.rating|floatformat:1 }}/10
+                    </span>
+                    <span class="badge bg-dark fs-6">{{ movie.age_rating }}</span>
+                </div>
+                
+                <!-- Трейлер түймесі -->
+                {% if movie.trailer %}
+                <div class="mb-3">
+                    <button class="btn btn-danger btn-lg w-100" data-bs-toggle="modal" data-bs-target="#trailerModal">
+                        <i class="fas fa-play-circle"></i> Трейлерді көру
+                    </button>
+                </div>
+                {% endif %}
+                
+                <div class="mb-3">
+                    <h5><i class="fas fa-clock"></i> Ұзақтығы</h5>
+                    <p class="mb-0">{{ movie.duration }} минут</p>
+                </div>
+                
+                <div class="mb-3">
+                    <h5><i class="fas fa-calendar"></i> Жылы</h5>
+                    <p class="mb-0">{{ movie.year }}</p>
+                </div>
+                
+                {% if user.is_authenticated %}
+                <form method="post" action="{% url 'toggle_favorite' 'movie' movie.pk %}">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-{% if is_favorite %}danger{% else %}outline-danger{% endif %} w-100 mb-2">
+                        <i class="fas fa-heart"></i>
+                        {% if is_favorite %}Таңдаулылардан алу{% else %}Таңдаулыларға қосу{% endif %}
+                    </button>
+                </form>
+                {% endif %}
+                
+                {% if user.is_superuser %}
+                <div class="btn-group w-100">
+                    <a href="{% url 'movie_update' movie.pk %}" class="btn btn-warning">
+                        <i class="fas fa-edit"></i> Өзгерту
+                    </a>
+                    <a href="{% url 'movie_delete' movie.pk %}" class="btn btn-danger">
+                        <i class="fas fa-trash"></i> Жою
+                    </a>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-8">
+        <div class="card">
+            <div class="card-body">
+                <h1 class="card-title">{{ movie.title }}</h1>
+                
+                <div class="mb-4">
+                    {% for genre in movie.genres.all %}
+                    <span class="badge bg-primary me-1 mb-1">{{ genre.name }}</span>
+                    {% endfor %}
+                </div>
+                
+                <div class="row mb-4">
+                    <div class="col-md-6">
+                        <h5><i class="fas fa-globe"></i> Елдер</h5>
+                        <p>
+                            {% for country in movie.countries.all %}
+                            <span class="badge bg-secondary me-1">{{ country.name }}</span>
+                            {% endfor %}
+                        </p>
+                    </div>
+                </div>
+                
+                <div class="mb-4">
+                    <h4><i class="fas fa-align-left"></i> Сипаттама</h4>
+                    <p class="lead">{{ movie.description|linebreaks }}</p>
+                </div>
+                
+                <div class="row">
+                    <div class="col-md-6 mb-3">
+                        <h5><i class="fas fa-users"></i> Актерлер</h5>
+                        <p>{{ movie.actors|linebreaks }}</p>
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <h5><i class="fas fa-video"></i> Режиссерлер</h5>
+                        <p>{{ movie.directors|linebreaks }}</p>
+                    </div>
+                </div>
+                
+                <div class="mt-4 pt-4 border-top">
+                    <small class="text-muted">
+                        <i class="fas fa-calendar-plus"></i> Қосылған: {{ movie.created_at|date:"d.m.Y H:i" }}
+                        {% if movie.updated_at != movie.created_at %}
+                        | <i class="fas fa-calendar-check"></i> Соңғы өзгеріс: {{ movie.updated_at|date:"d.m.Y H:i" }}
+                        {% endif %}
+                    </small>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Трейлер модальдық терезесі -->
+{% if movie.trailer %}
+<div class="modal fade" id="trailerModal" tabindex="-1" aria-labelledby="trailerModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-xl modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header bg-dark text-white">
+                <h5 class="modal-title" id="trailerModalLabel">
+                    <i class="fas fa-film"></i> {{ movie.title }} - Трейлер
+                </h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Жабу"></button>
+            </div>
+            <div class="modal-body p-0">
+                <div class="video-container">
+                    <video id="movieTrailer" controls controlsList="nodownload" class="w-100">
+                        <source src="{{ movie.trailer.url }}" type="video/{{ movie.get_file_extension }}">
+                        Сіздің браузеріңіз видеоларды қолдамайды.
+                    </video>
+                </div>
+            </div>
+            <div class="modal-footer bg-dark">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+                    <i class="fas fa-times"></i> Жабу
+                </button>
+                <button type="button" class="btn btn-success" onclick="playVideo()">
+                    <i class="fas fa-play"></i> Ойнату
+                </button>
+                <button type="button" class="btn btn-warning" onclick="pauseVideo()">
+                    <i class="fas fa-pause"></i> Тоқтату
+                </button>
+                <div class="video-controls">
+                    <small class="text-white me-3">
+                        Формат: {{ movie.get_file_extension|upper }}
+                    </small>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}
+
+<!-- Пікірлер бөлімі -->
+<div class="row mt-5">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header bg-light">
+                <h4 class="mb-0"><i class="fas fa-comments"></i> Пікірлер 
+                    {% if movie.get_comments %}
+                    ({{ movie.get_comments.count }})
+                    {% else %}
+                    (0)
+                    {% endif %}
+                </h4>
+            </div>
+            <div class="card-body">
+                {% if user.is_authenticated %}
+                <div class="mb-4">
+                    <h5>Пікір қалдыру</h5>
+                    <form method="post" action="{% url 'add_comment' 'movie' movie.pk %}" id="comment-form">
+                        {% csrf_token %}
+                        <div class="mb-3">
+                            <textarea name="content" class="form-control" rows="3" placeholder="Пікіріңізді жазыңыз..." required></textarea>
+                        </div>
+                        <div class="row">
+                            <div class="col-md-4 mb-3">
+                                <select name="rating" class="form-control" required>
+                                    <option value="">Рейтинг таңдаңыз</option>
+                                    {% for i in "12345678910" %}
+                                    <option value="{{ forloop.counter }}">{{ forloop.counter }}</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                            <div class="col-md-8">
+                                <button type="submit" class="btn btn-primary">
+                                    <i class="fas fa-paper-plane"></i> Жіберу
+                                </button>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+                {% else %}
+                <div class="alert alert-info">
+                    Пікір қалдыру үшін <a href="{% url 'login' %}">кіру</a> немесе <a href="{% url 'register' %}">тіркелу</a> керек.
+                </div>
+                {% endif %}
+                
+                <div id="comments-list">
+                    {% if movie.get_comments %}
+                        {% for comment in movie.get_comments %}
+                        <div class="card mb-3 {% if comment.user == user %}border-primary{% endif %}" id="comment-{{ comment.id }}">
+                            <div class="card-body">
+                                <div class="d-flex justify-content-between align-items-start">
+                                    <div>
+                                        <h6 class="card-title mb-1">
+                                            <strong>{{ comment.user.username }}</strong>
+                                            <span class="badge bg-warning text-dark ms-2">
+                                                <i class="fas fa-star"></i> {{ comment.rating }}/10
+                                            </span>
+                                        </h6>
+                                        <small class="text-muted">
+                                            {{ comment.created_at|date:"d.m.Y H:i" }}
+                                            {% if comment.updated_at != comment.created_at %}
+                                            (өзгертілді: {{ comment.updated_at|date:"d.m.Y H:i" }})
+                                            {% endif %}
+                                        </small>
+                                    </div>
+                                    {% if comment.user == user or user.is_superuser %}
+                                    <form method="post" action="{% url 'delete_comment' comment.pk %}" class="delete-comment-form">
+                                        {% csrf_token %}
+                                        <button type="submit" class="btn btn-sm btn-danger" onclick="return confirm('Пікірді жоюға сенімдісіз бе?')">
+                                            <i class="fas fa-trash"></i>
+                                        </button>
+                                    </form>
+                                    {% endif %}
+                                </div>
+                                <p class="card-text mt-3">{{ comment.content|linebreaks }}</p>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    {% else %}
+                    <div class="text-center py-4">
+                        <i class="fas fa-comment-slash fa-3x text-muted"></i>
+                        <p class="mt-3">Әзірше пікірлер жоқ. Бірінші болыңыз!</p>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+.video-container {
+    position: relative;
+    padding-bottom: 56.25%; /* 16:9 aspect ratio */
+    height: 0;
+    overflow: hidden;
+    background: #000;
+}
+
+.video-container video {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+}
+
+.modal-xl {
+    max-width: 90%;
+}
+
+@media (max-width: 768px) {
+    .modal-xl {
+        max-width: 100%;
+        margin: 10px;
+    }
+}
+</style>
+
+<script>
+// Видео басқару функциялары
+function playVideo() {
+    const video = document.getElementById('movieTrailer');
+    if (video) {
+        video.play();
+    }
+}
+
+function pauseVideo() {
+    const video = document.getElementById('movieTrailer');
+    if (video) {
+        video.pause();
+    }
+}
+
+// Модальдық терезені жапқанда видео тоқтатылуы
+document.addEventListener('DOMContentLoaded', function() {
+    const trailerModal = document.getElementById('trailerModal');
+    if (trailerModal) {
+        trailerModal.addEventListener('hidden.bs.modal', function () {
+            const video = document.getElementById('movieTrailer');
+            if (video) {
+                video.pause();
+                video.currentTime = 0;
+            }
+        });
+    }
+    
+    // Пікірлерге арналған JavaScript (бар болса)
+    const commentForm = document.getElementById('comment-form');
+    if (commentForm) {
+        commentForm.addEventListener('submit', function(e) {
+            e.preventDefault();
+            
+            const formData = new FormData(this);
+            
+            fetch(this.action, {
+                method: 'POST',
+                body: formData,
+                headers: {
+                    'X-Requested-With': 'XMLHttpRequest',
+                    'X-CSRFToken': formData.get('csrfmiddlewaretoken')
+                }
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    // Жаңа пікірді қосу коды
+                    alert('Пікіріңіз қосылды!');
+                    location.reload();
+                }
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                alert('Пікір қосылу кезінде қателік орын алды.');
+            });
+        });
+    }
+});
+</script>
+{% endblock %}

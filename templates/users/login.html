@@ -1,0 +1,67 @@
+<!-- templates/users/login.html -->
+{% extends 'base.html' %}
+{% load crispy_forms_tags %}
+
+{% block title %}Кіру - QazaqFilm{% endblock %}
+
+{% block content %}
+<div class="login-container">
+    <div class="card auth-card shadow">
+        <div class="auth-header">
+            <h3 class="mb-0"><i class="fas fa-sign-in-alt"></i> Кіру</h3>
+            <p class="mb-0">Есептік жазбаңызға кіріңіз</p>
+        </div>
+        <div class="auth-body">
+            <form method="post" novalidate>
+                {% csrf_token %}
+                
+                <div class="mb-3">
+                    {{ form.username|as_crispy_field }}
+                </div>
+                
+                <div class="mb-4">
+                    {{ form.password|as_crispy_field }}
+                </div>
+                
+                {% if form.errors %}
+                <div class="alert alert-danger">
+                    <i class="fas fa-exclamation-circle"></i>
+                    Пайдаланушы аты немесе құпия сөз дұрыс емес
+                </div>
+                {% endif %}
+                
+                <div class="d-grid gap-2">
+                    <button type="submit" class="btn btn-primary btn-lg">
+                        <i class="fas fa-sign-in-alt"></i> Кіру
+                    </button>
+                </div>
+                
+                <div class="text-center mt-4">
+                    <p class="mb-2">Есептік жазбаңыз жоқ па?</p>
+                    <a href="{% url 'register' %}" class="btn btn-outline-primary">
+                        <i class="fas fa-user-plus"></i> Тіркелу
+                    </a>
+                </div>
+                
+                <div class="text-center mt-4">
+                    <a href="{% url 'password_reset' %}" class="text-muted small">
+                        <i class="fas fa-question-circle"></i> Парольді ұмыттыңыз ба?
+                    </a>
+                </div>
+            </form>
+        </div>
+    </div>
+    
+    <div class="card mt-4">
+        <div class="card-body text-center">
+            <h5 class="card-title">Тесттік аккаунт</h5>
+            <p class="card-text">
+                <small>Админ ретінде кіру үшін:</small><br>
+                <strong>Пайдаланушы аты:</strong> admin<br>
+                <strong>Құпия сөз:</strong> сіз орнатқан құпия сөз
+            </p>
+        </div>
+        <!-- templates/users/login.html - төменгі бөлігін өзгерту -->
+    </div>
+</div>
+{% endblock %}

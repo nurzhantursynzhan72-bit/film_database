@@ -1,0 +1,167 @@
+<!-- templates/movies/series_detail.html -->
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}{{ series.title }} - QazaqFilm{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-md-4 mb-4">
+        <div class="card">
+            {% if series.poster %}
+            <img src="{{ series.poster.url }}" class="card-img-top" alt="{{ series.title }}" style="max-height: 500px; object-fit: cover;">
+            {% else %}
+            <div class="card-img-top d-flex align-items-center justify-content-center bg-light" style="height: 500px;">
+                <i class="fas fa-tv fa-5x text-muted"></i>
+            </div>
+            {% endif %}
+            
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <span class="badge bg-warning text-dark fs-6">
+                        <i class="fas fa-star"></i> {{ series.rating|floatformat:1 }}/10
+                    </span>
+                    <span class="badge bg-dark fs-6">{{ series.age_rating }}</span>
+                </div>
+                
+                <div class="mb-3">
+                    <h5><i class="fas fa-layer-group"></i> Маусымдар</h5>
+                    <p class="mb-0">{{ series.seasons }} маусым, {{ series.episodes }} бөлім</p>
+                </div>
+                
+                <div class="mb-3">
+                    <h5><i class="fas fa-clock"></i> Бөлім ұзақтығы</h5>
+                    <p class="mb-0">{{ series.duration }} минут</p>
+                </div>
+                
+                <div class="mb-3">
+                    <h5><i class="fas fa-calendar"></i> Жылы</h5>
+                    <p class="mb-0">{{ series.year }}</p>
+                </div>
+                
+                <!-- Трейлер ақпараты -->
+                {% if series.trailer %}
+                <div class="mb-3">
+                    <h5><i class="fas fa-video text-danger"></i> Трейлер</h5>
+                    <p class="mb-0 text-success">
+                        <i class="fas fa-check-circle"></i> Қолжетімді
+                        <small class="text-muted d-block">Формат: 
+                            {% if series.get_file_extension %}
+                                {{ series.get_file_extension|upper }}
+                            {% else %}
+                                Белгісіз
+                            {% endif %}
+                        </small>
+                    </p>
+                </div>
+                {% endif %}
+                
+                {% if user.is_authenticated %}
+                <form method="post" action="{% url 'toggle_favorite' 'series' series.pk %}">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-{% if is_favorite %}danger{% else %}outline-danger{% endif %} w-100 mb-2">
+                        <i class="fas fa-heart"></i>
+                        {% if is_favorite %}Таңдаулылардан алу{% else %}Таңдаулыларға қосу{% endif %}
+                    </button>
+                </form>
+                {% endif %}
+                
+                {% if user.is_superuser %}
+                <div class="btn-group w-100">
+                    <a href="{% url 'series_update' series.pk %}" class="btn btn-warning">
+                        <i class="fas fa-edit"></i> Өзгерту
+                    </a>
+                    <a href="{% url 'series_delete' series.pk %}" class="btn btn-danger">
+                        <i class="fas fa-trash"></i> Жою
+                    </a>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-8">
+        <div class="card">
+            <div class="card-body">
+                <h1 class="card-title">{{ series.title }}</h1>
+                
+                <div class="mb-4">
+                    {% for genre in series.genres.all %}
+                    <span class="badge bg-primary me-1 mb-1">{{ genre.name }}</span>
+                    {% endfor %}
+                </div>
+                
+                <div class="row mb-4">
+                    <div class="col-md-6">
+                        <h5><i class="fas fa-globe"></i> Елдер</h5>
+                        <p>
+                            {% for country in series.countries.all %}
+                            <span class="badge bg-secondary me-1">{{ country.name }}</span>
+                            {% endfor %}
+                        </p>
+                    </div>
+                </div>
+                
+                <!-- Трейлер бөлімі -->
+                {% if series.trailer %}
+                <div class="mb-4">
+                    <h4><i class="fas fa-video text-danger"></i> Трейлер</h4>
+                    <div class="ratio ratio-16x9 mb-3">
+                        <video controls controlsList="nodownload" 
+                               {% if series.poster %}poster="{{ series.poster.url }}"{% endif %} 
+                               class="rounded">
+                            <source src="{{ series.trailer.url }}" type="video/mp4">
+                            Сіздің браузеріңіз видео тегін қолдамайды.
+                            <a href="{{ series.trailer.url }}" class="btn btn-primary mt-2">
+                                <i class="fas fa-download"></i> Трейлерді жүктеу
+                            </a>
+                        </video>
+                    </div>
+                    <div class="alert alert-info">
+                        <i class="fas fa-info-circle"></i> 
+                        Трейлер форматы: 
+                        <strong>
+                            {% if series.get_file_extension %}
+                                {{ series.get_file_extension|upper }}
+                            {% else %}
+                                Белгісіз
+                            {% endif %}
+                        </strong>
+                        {% if series.is_video_supported %}
+                        <span class="text-success ms-2"><i class="fas fa-check-circle"></i> Қолдаулы формат</span>
+                        {% else %}
+                        <span class="text-warning ms-2"><i class="fas fa-exclamation-circle"></i> Қолдаулы емес формат</span>
+                        {% endif %}
+                    </div>
+                </div>
+                {% endif %}
+                
+                <div class="mb-4">
+                    <h4><i class="fas fa-align-left"></i> Сипаттама</h4>
+                    <p class="lead">{{ series.description|linebreaks }}</p>
+                </div>
+                
+                <div class="row">
+                    <div class="col-md-6 mb-3">
+                        <h5><i class="fas fa-users"></i> Актерлер</h5>
+                        <p>{{ series.actors|linebreaks }}</p>
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <h5><i class="fas fa-video"></i> Режиссерлер</h5>
+                        <p>{{ series.directors|linebreaks }}</p>
+                    </div>
+                </div>
+                
+                <div class="mt-4 pt-4 border-top">
+                    <small class="text-muted">
+                        <i class="fas fa-calendar-plus"></i> Қосылған: {{ series.created_at|date:"d.m.Y H:i" }}
+                        {% if series.updated_at != series.created_at %}
+                        | <i class="fas fa-calendar-check"></i> Соңғы өзгеріс: {{ series.updated_at|date:"d.m.Y H:i" }}
+                        {% endif %}
+                    </small>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

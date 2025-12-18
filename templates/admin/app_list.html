@@ -1,0 +1,43 @@
+<!-- templates/admin/app_list.html -->
+{% load i18n %}
+
+{% if app_list %}
+    {% for app in app_list %}
+        <div class="app-{{ app.app_label }} module cyrillic-fix kz-text">
+            <table>
+                <caption>
+                    <a href="{{ app.app_url }}" class="section cyrillic-fix" title="{% blocktranslate with name=app.name %}Models in the {{ name }} application{% endblocktranslate %}">
+                        {{ app.name }}
+                    </a>
+                </caption>
+                {% for model in app.models %}
+                    <tr class="model-{{ model.object_name|lower }}">
+                        {% if model.admin_url %}
+                            <th scope="row" class="cyrillic-fix"><a href="{{ model.admin_url }}" class="cyrillic-fix">{{ model.name }}</a></th>
+                        {% else %}
+                            <th scope="row" class="cyrillic-fix">{{ model.name }}</th>
+                        {% endif %}
+
+                        {% if model.add_url %}
+                            <td><a href="{{ model.add_url }}" class="addlink cyrillic-fix">{% translate 'Қосу' %}</a></td>
+                        {% else %}
+                            <td>&nbsp;</td>
+                        {% endif %}
+
+                        {% if model.admin_url %}
+                            {% if model.view_only %}
+                                <td><a href="{{ model.admin_url }}" class="viewlink cyrillic-fix">{% translate 'Көру' %}</a></td>
+                            {% else %}
+                                <td><a href="{{ model.admin_url }}" class="changelink cyrillic-fix">{% translate 'Өзгерту' %}</a></td>
+                            {% endif %}
+                        {% else %}
+                            <td>&nbsp;</td>
+                        {% endif %}
+                    </tr>
+                {% endfor %}
+            </table>
+        </div>
+    {% endfor %}
+{% else %}
+    <p class="cyrillic-fix">{% translate 'Сізде қарау немесе өзгерту рұқсаты жоқ.' %}</p>
+{% endif %}

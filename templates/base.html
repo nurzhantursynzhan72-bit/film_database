@@ -1,0 +1,537 @@
+<!-- templates/base.html -->
+<!DOCTYPE html>
+<html lang="kk">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}QazaqFilm - Қазақша{% endblock %}</title>
+    {% load static %}
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        :root {
+            --primary-color: #ffd700; /* Сары түс */
+            --background-color: #ffffff;
+            --text-color: #000000;
+            --secondary-color: #f8f9fa;
+            --border-color: #dee2e6;
+            --sidebar-width: 250px;
+        }
+        
+        body {
+            background-color: var(--background-color);
+            color: var(--text-color);
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+        
+        /* Header - Үстіңгі навигация */
+        .navbar {
+            background-color: var(--background-color);
+            box-shadow: 0 2px 4px rgba(0,0,0,.1);
+            position: sticky;
+            top: 0;
+            z-index: 1000;
+        }
+        
+        .nav-link {
+            color: var(--text-color) !important;
+            font-weight: 500;
+        }
+        
+        .nav-link:hover {
+            color: var(--primary-color) !important;
+        }
+        
+        /* Сол жақ навигация */
+        .sidebar-nav {
+            width: var(--sidebar-width);
+            background-color: var(--secondary-color);
+            border-right: 1px solid var(--border-color);
+            min-height: calc(100vh - 60px); /* Header биіктігін шегеру */
+            position: fixed;
+            left: 0;
+            top: 60px; /* Header биіктігі */
+            overflow-y: auto;
+            padding: 20px 0;
+            transition: transform 0.3s ease;
+        }
+        
+        .sidebar-nav .nav-link {
+            color: var(--text-color);
+            padding: 12px 25px;
+            border-left: 4px solid transparent;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .sidebar-nav .nav-link:hover {
+            background-color: rgba(255, 215, 0, 0.1);
+            color: var(--text-color);
+            border-left-color: var(--primary-color);
+        }
+        
+        .sidebar-nav .nav-link.active {
+            background-color: rgba(255, 215, 0, 0.15);
+            border-left-color: var(--primary-color);
+            color: var(--text-color);
+            font-weight: 600;
+        }
+        
+        .sidebar-nav .nav-item {
+            margin-bottom: 5px;
+        }
+        
+        .sidebar-header {
+            padding: 0 25px 15px 25px;
+            margin-bottom: 15px;
+            border-bottom: 1px solid var(--border-color);
+        }
+        
+        .sidebar-header h5 {
+            font-weight: 600;
+            margin: 0;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .sidebar-footer {
+            padding: 20px 25px;
+            border-top: 1px solid var(--border-color);
+            margin-top: 20px;
+        }
+        
+        /* Негізгі контент аймағы */
+        .main-content {
+            margin-left: var(--sidebar-width);
+            padding: 20px;
+            width: calc(100% - var(--sidebar-width));
+            min-height: calc(100vh - 60px);
+            transition: margin-left 0.3s ease;
+        }
+        
+        /* Мобильдік үшін */
+        @media (max-width: 992px) {
+            .sidebar-nav {
+                transform: translateX(-100%);
+                z-index: 999;
+            }
+            
+            .sidebar-nav.show {
+                transform: translateX(0);
+            }
+            
+            .main-content {
+                margin-left: 0;
+                width: 100%;
+            }
+            
+            .navbar-toggler-sidebar {
+                display: block;
+            }
+        }
+        
+        /* Кіші экрандар үшін */
+        @media (min-width: 993px) {
+            .navbar-toggler-sidebar {
+                display: none;
+            }
+        }
+        
+        /* Кнопкалар */
+        .btn-primary {
+            background-color: var(--primary-color);
+            border-color: var(--primary-color);
+            color: var(--text-color);
+            font-weight: 500;
+        }
+        
+        .btn-primary:hover {
+            background-color: #e6c200;
+            border-color: #e6c200;
+            color: var(--text-color);
+        }
+        
+        .btn-outline-primary {
+            border-color: var(--primary-color);
+            color: var(--primary-color);
+        }
+        
+        .btn-outline-primary:hover {
+            background-color: var(--primary-color);
+            color: var(--text-color);
+        }
+        
+        /* Карточкалар */
+        .card {
+            border: 1px solid var(--border-color);
+            transition: transform 0.3s;
+            background-color: var(--background-color);
+        }
+        
+        .card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 15px rgba(0,0,0,.1);
+        }
+        
+        /* Формалар */
+        .form-control:focus {
+            border-color: var(--primary-color);
+            box-shadow: 0 0 0 0.25rem rgba(255, 215, 0, 0.25);
+        }
+        
+        /* Аутентификация */
+        .login-container {
+            max-width: 400px;
+            margin: 0 auto;
+        }
+        
+        .register-container {
+            max-width: 500px;
+            margin: 0 auto;
+        }
+        
+        .auth-card {
+            border-radius: 10px;
+            overflow: hidden;
+        }
+        
+        .auth-header {
+            background-color: var(--primary-color);
+            color: var(--text-color);
+            padding: 20px;
+            text-align: center;
+        }
+        
+        .auth-body {
+            padding: 30px;
+        }
+        
+        /* Футер */
+        .footer {
+            background-color: var(--secondary-color);
+            border-top: 1px solid var(--border-color);
+            padding: 20px 0;
+            margin-left: var(--sidebar-width);
+            width: calc(100% - var(--sidebar-width));
+            transition: margin-left 0.3s ease, width 0.3s ease;
+        }
+        
+        @media (max-width: 992px) {
+            .footer {
+                margin-left: 0;
+                width: 100%;
+            }
+        }
+        
+        /* Баска элементтер */
+        .alert {
+            border-radius: 8px;
+            border: none;
+        }
+        
+        .age-badge {
+            background-color: var(--primary-color);
+            color: var(--text-color);
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 14px;
+            font-weight: 500;
+        }
+        
+        /* Сол жақ навигацияны ашу/жабу кнопкасы */
+        .sidebar-toggle-btn {
+            background: transparent;
+            border: none;
+            color: var(--text-color);
+            font-size: 1.2rem;
+            padding: 8px;
+            border-radius: 5px;
+            cursor: pointer;
+            transition: background-color 0.3s;
+        }
+        
+        .sidebar-toggle-btn:hover {
+            background-color: rgba(255, 215, 0, 0.1);
+        }
+        
+        .overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: rgba(0,0,0,0.5);
+            z-index: 998;
+            display: none;
+        }
+        
+        .overlay.show {
+            display: block;
+        }
+    </style>
+</head>
+<body>
+    <!-- Үстіңгі навигация -->
+    <nav class="navbar navbar-expand-lg navbar-light">
+        <div class="container-fluid">
+            <!-- Сол жақ навигация кнопкасы (мобильдік) -->
+            <button class="navbar-toggler sidebar-toggle-btn me-2" type="button" id="sidebarToggle">
+                <i class="fas fa-bars"></i>
+            </button>
+            
+            <!-- Логотип -->
+            <a class="navbar-brand" href="{% url 'home' %}">
+                <i class="fas fa-film me-2"></i>QazaqFilm
+            </a>
+            
+            <!-- Ортаңғы бөлім (іздеу) -->
+            <!-- <div class="d-none d-lg-block mx-auto" style="max-width: 500px;">
+                <form class="d-flex" action="{% url 'search' %}" method="get">
+                    <div class="input-group">
+                        <input type="text" class="form-control" name="q" placeholder="Фильм немесе сериал іздеу...">
+                        <button class="btn btn-primary" type="submit">
+                            <i class="fas fa-search"></i>
+                        </button>
+                    </div>
+                </form>
+            </div> -->
+            
+            <!-- Оң жақ бөлім (пользователь) -->
+            <div class="navbar-nav ms-auto">
+                {% if user.is_authenticated %}
+                <div class="nav-item dropdown">
+                    <a class="nav-link dropdown-toggle" href="#" id="userDropdown" role="button" data-bs-toggle="dropdown">
+                        <i class="fas fa-user-circle me-1"></i>{{ user.username }}
+                    </a>
+                    <ul class="dropdown-menu dropdown-menu-end">
+                        <li><span class="dropdown-item-text">
+                            <small>Жас ерекшелігі:</small><br>
+                            <span class="age-badge">{{ user.get_age_rating_display }}</span>
+                        </span></li>
+                        <li><hr class="dropdown-divider"></li>
+                        <li><a class="dropdown-item" href="{% url 'favorites' %}">
+                            <i class="fas fa-heart me-2"></i>Таңдаулылар
+                        </a></li>
+                        <li><hr class="dropdown-divider"></li>
+                        {% if user.is_superuser %}
+                        <li><a class="dropdown-item" href="{% url 'movie_create' %}">
+                            <i class="fas fa-plus-circle me-2"></i>Фильм қосу
+                        </a></li>
+                        <li><a class="dropdown-item" href="{% url 'series_create' %}">
+                            <i class="fas fa-plus-circle me-2"></i>Сериал қосу
+                        </a></li>
+                        <li><hr class="dropdown-divider"></li>
+                        <li><a class="dropdown-item" href="/admin/">
+                            <i class="fas fa-cog me-2"></i>Админ панель
+                        </a></li>
+                        <li><hr class="dropdown-divider"></li>
+                        {% endif %}
+                        <li>
+                            <form method="post" action="{% url 'logout' %}" class="dropdown-item p-2 m-0">
+                                {% csrf_token %}
+                                <button type="submit" class="btn btn-link text-decoration-none text-dark p-20 w-100 text-start border-0 bg-transparent">
+                                    <i class="fas fa-sign-out-alt me-2"></i>Шығу
+                                </button>
+                            </form>
+                        </li>
+                    </ul>
+                </div>
+                {% else %}
+                <div class="d-flex gap-2">
+                    <a class="btn btn-outline-primary" href="{% url 'login' %}">Кіру</a>
+                    <a class="btn btn-primary" href="{% url 'register' %}">Тіркелу</a>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </nav>
+    
+    <!-- Overlay для мобильной версии -->
+    <div class="overlay" id="overlay"></div>
+    
+    <!-- Сол жақ навигация -->
+    <nav class="sidebar-nav" id="sidebarNav">
+        <div class="sidebar-header">
+            <h5><i"></i>Категориялар</h5>
+        </div>
+        
+        <ul class="nav flex-column">
+            <li class="nav-item">
+                <a class="nav-link {% if request.path == '/' %}active{% endif %}" href="{% url 'home' %}">
+                    <i class="fas fa-home"></i>Басты бет
+                </a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link {% if 'movies' in request.path and 'series' not in request.path %}active{% endif %}" 
+                   href="{% url 'movie_list' %}">
+                    <i class="fas fa-film"></i>Фильмдер
+                </a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link {% if 'series' in request.path %}active{% endif %}" 
+                   href="{% url 'series_list' %}">
+                    <i class="fas fa-tv"></i>Сериалдар
+                </a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link {% if 'favorites' in request.path %}active{% endif %}" 
+                   href="{% url 'favorites' %}">
+                    <i class="fas fa-heart"></i>Таңдаулылар
+                </a>
+            </li>
+        </ul>
+        
+        <!-- Жанрлар (егер қолжетімді болса) -->
+        {% if genres %}
+        <div class="sidebar-header mt-4">
+            <h5><i class="fas fa-tags"></i>Жанрлар</h5>
+        </div>
+        <ul class="nav flex-column">
+            {% for genre in genres|slice:":10" %}
+            <li class="nav-item">
+                <a class="nav-link" href="{% url 'movie_list' %}?genre={{ genre.id }}">
+                    <i class="fas fa-hashtag"></i>{{ genre.name }}
+                </a>
+            </li>
+            {% endfor %}
+        </ul>
+        {% endif %}
+        
+        <div class="sidebar-footer">
+            <small class="text-muted">
+                <i class="fas fa-info-circle"></i>
+                Жас ерекшелігі: {{ user.get_age_rating_display|default:"Барлық" }}
+            </small>
+        </div>
+    </nav>
+    
+    <!-- Негізгі контент -->
+    <main class="main-content" id="mainContent">
+        {% if messages %}
+        <div class="messages">
+            {% for message in messages %}
+            <div class="alert alert-{{ message.tags }} alert-dismissible fade show" role="alert">
+                {{ message }}
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+            </div>
+            {% endfor %}
+        </div>
+        {% endif %}
+        
+        <!-- Мобильдік іздеу -->
+        <div class="d-block d-lg-none mb-4">
+            <form class="d-flex" action="{% url 'search' %}" method="get">
+                <div class="input-group">
+                    <input type="text" class="form-control" name="q" placeholder="Фильм немесе сериал іздеу...">
+                    <button class="btn btn-primary" type="submit">
+                        <i class="fas fa-search"></i>
+                    </button>
+                </div>
+            </form>
+        </div>
+        
+        {% block content %}{% endblock %}
+    </main>
+    
+    <!-- Футер -->
+    <footer class="footer" id="mainFooter">
+        <div class="container">
+            <div class="row">
+                <div class="col-md-6">
+                    <h5><i class="fas fa-film"></i> QazaqFilm</h5>
+                    <p class="mb-0">Фильмдер мен сериалдар туралы ақпарат базасы</p>
+                    <small class="text-muted">Жас ерекшелігіне сәйкес контент</small>
+                </div>
+                <div class="col-md-6 text-md-end">
+                    <p class="mb-0">&copy; {% now "Y" %} QazaqFilm</p>
+                    <small class="text-muted">Барлық құқықтар қорғалған</small>
+                </div>
+            </div>
+        </div>
+    </footer>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+    
+    <script>
+    document.addEventListener('DOMContentLoaded', function() {
+        // Сол жақ навигацияны басқару
+        const sidebar = document.getElementById('sidebarNav');
+        const sidebarToggle = document.getElementById('sidebarToggle');
+        const overlay = document.getElementById('overlay');
+        const mainContent = document.getElementById('mainContent');
+        const mainFooter = document.getElementById('mainFooter');
+        
+        function toggleSidebar() {
+            sidebar.classList.toggle('show');
+            overlay.classList.toggle('show');
+            
+            // Мобильдік режимде контентті блоктау
+            if (window.innerWidth <= 992) {
+                document.body.style.overflow = sidebar.classList.contains('show') ? 'hidden' : '';
+            }
+        }
+        
+        // Кнопкаға басу
+        sidebarToggle.addEventListener('click', toggleSidebar);
+        
+        // Overlay-ге басу
+        overlay.addEventListener('click', toggleSidebar);
+        
+        // Экран өлшемі өзгергенде
+        window.addEventListener('resize', function() {
+            if (window.innerWidth > 992) {
+                sidebar.classList.remove('show');
+                overlay.classList.remove('show');
+                document.body.style.overflow = '';
+            }
+        });
+        
+        // Шығуға растау
+        const logoutForms = document.querySelectorAll('form[action*="logout"]');
+        logoutForms.forEach(form => {
+            form.addEventListener('submit', function(e) {
+                if (!confirm('Шығуға сенімдісіз бе?')) {
+                    e.preventDefault();
+                }
+            });
+        });
+        
+        // Dropdown жабылмауы үшін
+        const dropdownItems = document.querySelectorAll('.dropdown-menu form');
+        dropdownItems.forEach(item => {
+            item.addEventListener('click', function(e) {
+                e.stopPropagation();
+            });
+        });
+        
+        // Активті бетті белгілеу
+        function setActiveNav() {
+            const currentPath = window.location.pathname;
+            const navLinks = document.querySelectorAll('.sidebar-nav .nav-link');
+            
+            navLinks.forEach(link => {
+                link.classList.remove('active');
+                const linkPath = link.getAttribute('href');
+                
+                if (linkPath === currentPath) {
+                    link.classList.add('active');
+                } else if (currentPath.includes('movies') && linkPath.includes('movie_list')) {
+                    link.classList.add('active');
+                } else if (currentPath.includes('series') && linkPath.includes('series_list')) {
+                    link.classList.add('active');
+                }
+            });
+        }
+        
+        setActiveNav();
+    });
+    </script>
+    
+    {% block extra_js %}{% endblock %}
+</body>
+</html>

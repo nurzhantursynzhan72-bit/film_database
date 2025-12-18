@@ -1,0 +1,795 @@
+<!-- templates/movies/home.html -->
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}QazaqFilm - Фильмдер мен сериалдар базасы{% endblock %}
+
+{% block content %}
+<!-- Hero слайдер - интервалын тездету -->
+<div class="hero-slider mb-5 rounded overflow-hidden">
+    <div id="movieCarousel" class="carousel slide" data-bs-ride="carousel" data-bs-interval="2500">
+        <div class="carousel-indicators">
+            {% for movie in top_movies|slice:":5" %}
+            <button type="button" data-bs-target="#movieCarousel" data-bs-slide-to="{{ forloop.counter0 }}" 
+                    {% if forloop.first %}class="active"{% endif %}></button>
+            {% endfor %}
+        </div>
+        
+        <div class="carousel-inner">
+            {% for movie in top_movies|slice:":5" %}
+            <div class="carousel-item {% if forloop.first %}active{% endif %}" style="height: 500px;">
+                <div class="carousel-background" 
+                     style="background: linear-gradient(rgba(0,0,0,0.7), rgba(0,0,0,0.7)), 
+                            {% if movie.poster %}url('{{ movie.poster.url }}'){% else %}#333{% endif %};
+                            background-size: cover; background-position: center; height: 100%;">
+                    <div class="container h-100 d-flex align-items-center">
+                        <div class="text-white">
+                            <h1 class="display-4 fw-bold">{{ movie.title }}</h1>
+                            <p class="lead mb-4">{{ movie.year }} • {{ movie.duration }} мин • 
+                                {% for genre in movie.genres.all|slice:":3" %}
+                                <span class="badge bg-warning text-dark me-1">{{ genre.name }}</span>
+                                {% endfor %}
+                            </p>
+                            <p class="mb-4" style="max-width: 600px;">{{ movie.description|truncatewords:30 }}</p>
+                            <div class="d-flex align-items-center mb-4">
+                                <span class="bg-warning text-dark px-3 py-2 rounded me-3 fs-4">
+                                    <i class="fas fa-star"></i> {{ movie.rating|floatformat:1 }}
+                                </span>
+                                <span class="bg-dark text-white px-3 py-2 rounded">
+                                    {{ movie.age_rating }}
+                                </span>
+                            </div>
+                            <a href="{% url 'movie_detail' movie.pk %}" class="btn btn-warning btn-lg">
+                                <i class="fas fa-play-circle"></i> Толығырақ
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% empty %}
+            <div class="carousel-item active" style="height: 500px;">
+                <div class="carousel-background" style="background: linear-gradient(135deg, #ffd700, #ffed4e); height: 100%;">
+                    <div class="container h-100 d-flex align-items-center justify-content-center">
+                        <div class="text-center text-dark">
+                            <h1 class="display-4 fw-bold mb-3">QazaqFilm</h1>
+                            <p class="lead mb-4">Фильмдер мен сериалдардың үлкен коллекциясы.<br>Сіздің жас ерекшелігіңізге сәйкес контент.</p>
+                            {% if user.is_superuser %}
+                            <a href="{% url 'movie_create' %}" class="btn btn-dark btn-lg">
+                                <i class="fas fa-plus-circle"></i> Бірінші фильмді қосу
+                            </a>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        
+        <button class="carousel-control-prev" type="button" data-bs-target="#movieCarousel" data-bs-slide="prev">
+            <span class="carousel-control-prev-icon" aria-hidden="true"></span>
+            <span class="visually-hidden">Алдыңғы</span>
+        </button>
+        <button class="carousel-control-next" type="button" data-bs-target="#movieCarousel" data-bs-slide="next">
+            <span class="carousel-control-next-icon" aria-hidden="true"></span>
+            <span class="visually-hidden">Келесі</span>
+        </button>
+    </div>
+</div>
+
+<div class="container">
+    <!-- Іздеу және тіркелу бөлімі -->
+    <div class="row justify-content-center mb-5">
+        <div class="col-12">
+            <div class="card shadow border-0 mb-4">
+                <div class="card-body p-4">
+                    <form class="d-flex justify-content-center" action="{% url 'search' %}" method="get">
+                        <div class="input-group w-100 shadow-sm">
+                            <input type="text" class="form-control form-control-lg border-warning" name="q" 
+                                   placeholder="Фильм немесе сериал іздеу..." aria-label="Search">
+                            <button class="btn btn-warning btn-lg" type="submit">
+                                <i class="fas fa-search"></i> Іздеу
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+            
+            {% if not user.is_authenticated %}
+            <div class="card shadow border-0">
+                <div class="card-body text-center py-4">
+                    <h3 class="card-title mb-3">Толық мүмкіндіктерге қол жеткізу</h3>
+                    <p class="card-text mb-4">Тіркеліңіз және таңдаулыларды сақтаңыз, жас ерекшелігіңізге сәйкес контентті көріңіз</p>
+                    <div class="d-flex justify-content-center gap-3">
+                        <a href="{% url 'register' %}" class="btn btn-warning btn-lg px-4">
+                            <i class="fas fa-user-plus"></i> Тіркелу
+                        </a>
+                        <a href="{% url 'login' %}" class="btn btn-outline-warning btn-lg px-4">
+                            <i class="fas fa-sign-in-alt"></i> Кіру
+                        </a>
+                    </div>
+                </div>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+    
+    {% if user.is_authenticated %}
+    <div class="row mb-4">
+        <div class="col-md-6">
+            <div class="alert alert-warning">
+                <div class="d-flex align-items-center">
+                    <i class="fas fa-user-check fa-2x me-3"></i>
+                    <div>
+                        <h5 class="mb-1">Сәлем, {{ user.username }}!</h5>
+                        <p class="mb-0">Жас ерекшелігіңіз: <span class="badge bg-dark text-white">{{ user.get_age_rating_display }}</span></p>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-6">
+            <div class="d-flex justify-content-end gap-2 flex-wrap">
+                {% if user.is_superuser %}
+                <a href="{% url 'movie_create' %}" class="btn btn-success mb-2">
+                    <i class="fas fa-plus-circle"></i> Фильм қосу
+                </a>
+                <a href="{% url 'series_create' %}" class="btn btn-success mb-2">
+                    <i class="fas fa-plus-circle"></i> Сериал қосу
+                </a>
+                {% endif %}
+                <a href="{% url 'favorites' %}" class="btn btn-danger mb-2">
+                    <i class="fas fa-heart"></i> Таңдаулым
+                </a>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+    
+    <!-- Соңғы қосылған фильмдер - жылжымалы -->
+    {% if recent_movies %}
+    <div class="row mb-5">
+        <div class="col-12 d-flex justify-content-between align-items-center mb-4">
+            <h2><i class="fas fa-film"></i> Соңғы қосылған фильмдер</h2>
+            <a href="{% url 'movie_list' %}" class="btn btn-outline-warning">Барлығын көру</a>
+        </div>
+        
+        <div class="position-relative">
+            <div class="movies-scroll-container" id="moviesContainer">
+                <div class="movies-scroll">
+                    {% for movie in recent_movies %}
+                    <div class="movie-card-scroll">
+                        <div class="card h-100 border-0 shadow-sm">
+                            <div class="position-relative">
+                                {% if movie.poster %}
+                                <img src="{{ movie.poster.url }}" class="card-img-top" alt="{{ movie.title }}" 
+                                     style="height: 300px; object-fit: cover;">
+                                {% else %}
+                                <div class="card-img-top d-flex align-items-center justify-content-center bg-light" 
+                                     style="height: 300px;">
+                                    <i class="fas fa-film fa-3x text-muted"></i>
+                                </div>
+                                {% endif %}
+                                <span class="position-absolute top-0 end-0 bg-warning text-dark px-2 py-1 m-2 rounded">
+                                    <i class="fas fa-star"></i> {{ movie.rating|floatformat:1 }}
+                                </span>
+                                <span class="position-absolute top-0 start-0 bg-dark text-white px-2 py-1 m-2 rounded">
+                                    {{ movie.age_rating }}
+                                </span>
+                            </div>
+                            <div class="card-body p-3">
+                                <h6 class="card-title mb-1" style="height: 40px; overflow: hidden;">{{ movie.title }}</h6>
+                                <p class="card-text">
+                                    <small class="text-muted">
+                                        {{ movie.year }} • {{ movie.duration }} мин
+                                        {% if movie.countries.all %}
+                                        • {{ movie.countries.first.name }}
+                                        {% endif %}
+                                    </small>
+                                </p>
+                                <div class="mb-2">
+                                    {% for genre in movie.genres.all|slice:":2" %}
+                                    <span class="badge bg-light text-dark border">{{ genre.name }}</span>
+                                    {% endfor %}
+                                </div>
+                            </div>
+                            <div class="card-footer bg-transparent p-3 border-0">
+                                <a href="{% url 'movie_detail' movie.pk %}" class="btn btn-sm btn-warning w-100">
+                                    Толығырақ
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+            
+            <button class="scroll-btn scroll-left" id="moviesLeft">
+                <i class="fas fa-chevron-left"></i>
+            </button>
+            <button class="scroll-btn scroll-right" id="moviesRight">
+                <i class="fas fa-chevron-right"></i>
+            </button>
+        </div>
+    </div>
+    {% endif %}
+    
+    <!-- Соңғы қосылған сериалдар - жылжымалы -->
+    {% if recent_series %}
+    <div class="row mb-5">
+        <div class="col-12 d-flex justify-content-between align-items-center mb-4">
+            <h2><i class="fas fa-tv"></i> Соңғы қосылған сериалдар</h2>
+            <a href="{% url 'series_list' %}" class="btn btn-outline-warning">Барлығын көру</a>
+        </div>
+        
+        <div class="position-relative">
+            <div class="movies-scroll-container" id="seriesContainer">
+                <div class="movies-scroll">
+                    {% for series in recent_series %}
+                    <div class="movie-card-scroll">
+                        <div class="card h-100 border-0 shadow-sm">
+                            <div class="position-relative">
+                                {% if series.poster %}
+                                <img src="{{ series.poster.url }}" class="card-img-top" alt="{{ series.title }}" 
+                                     style="height: 300px; object-fit: cover;">
+                                {% else %}
+                                <div class="card-img-top d-flex align-items-center justify-content-center bg-light" 
+                                     style="height: 300px;">
+                                    <i class="fas fa-tv fa-3x text-muted"></i>
+                                </div>
+                                {% endif %}
+                                <span class="position-absolute top-0 end-0 bg-warning text-dark px-2 py-1 m-2 rounded">
+                                    <i class="fas fa-star"></i> {{ series.rating|floatformat:1 }}
+                                </span>
+                                <span class="position-absolute top-0 start-0 bg-dark text-white px-2 py-1 m-2 rounded">
+                                    {{ series.age_rating }}
+                                </span>
+                            </div>
+                            <div class="card-body p-3">
+                                <h6 class="card-title mb-1" style="height: 40px; overflow: hidden;">{{ series.title }}</h6>
+                                <p class="card-text">
+                                    <small class="text-muted">
+                                        {{ series.year }} • {{ series.seasons }} маусым
+                                        {% if series.countries.all %}
+                                        • {{ series.countries.first.name }}
+                                        {% endif %}
+                                    </small>
+                                </p>
+                                <div class="mb-2">
+                                    {% for genre in series.genres.all|slice:":2" %}
+                                    <span class="badge bg-light text-dark border">{{ genre.name }}</span>
+                                    {% endfor %}
+                                </div>
+                            </div>
+                            <div class="card-footer bg-transparent p-3 border-0">
+                                <a href="{% url 'series_detail' series.pk %}" class="btn btn-sm btn-warning w-100">
+                                    Толығырақ
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+            
+            <button class="scroll-btn scroll-left" id="seriesLeft">
+                <i class="fas fa-chevron-left"></i>
+            </button>
+            <button class="scroll-btn scroll-right" id="seriesRight">
+                <i class="fas fa-chevron-right"></i>
+            </button>
+        </div>
+    </div>
+    {% endif %}
+    
+    <!-- Топ рейтингті фильмдер -->
+    {% if top_movies %}
+    <div class="row mb-5">
+        <div class="col-12 d-flex justify-content-between align-items-center mb-4">
+            <h2><i class="fas fa-trophy"></i> Топ рейтингті фильмдер</h2>
+        </div>
+        
+        <div class="row">
+            {% for movie in top_movies|slice:":4" %}
+            <div class="col-md-3 col-sm-6 mb-4">
+                <div class="card h-100 border-0 shadow">
+                    <div class="position-relative">
+                        {% if movie.poster %}
+                        <img src="{{ movie.poster.url }}" class="card-img-top" alt="{{ movie.title }}" style="height: 350px; object-fit: cover;">
+                        {% else %}
+                        <div class="card-img-top d-flex align-items-center justify-content-center bg-light" style="height: 350px;">
+                            <i class="fas fa-film fa-4x text-muted"></i>
+                        </div>
+                        {% endif %}
+                        <span class="position-absolute top-0 end-0 bg-warning text-dark px-2 py-1 m-2 rounded fs-5">
+                            <i class="fas fa-crown"></i> #{{ forloop.counter }}
+                        </span>
+                    </div>
+                    <div class="card-body">
+                        <h5 class="card-title">{{ movie.title }}</h5>
+                        <p class="card-text">
+                            <small class="text-muted">
+                                {{ movie.year }} • {{ movie.duration }} мин
+                            </small>
+                        </p>
+                        <div class="d-flex justify-content-between align-items-center">
+                            <span class="badge bg-warning text-dark">
+                                <i class="fas fa-star"></i> {{ movie.rating|floatformat:1 }}
+                            </span>
+                            <span class="badge bg-dark">{{ movie.age_rating }}</span>
+                        </div>
+                    </div>
+                    <div class="card-footer bg-transparent">
+                        <a href="{% url 'movie_detail' movie.pk %}" class="btn btn-warning w-100">Толығырақ</a>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+    {% endif %}
+    
+    <!-- Статистика -->
+    <div class="row mb-5">
+        <div class="col-12">
+            <div class="card shadow border-0">
+                <div class="card-header bg-warning text-dark">
+                    <h3 class="mb-0"><i class="fas fa-chart-bar"></i> Статистика</h3>
+                </div>
+                <div class="card-body">
+                    <div class="row text-center">
+                        <div class="col-md-3 mb-3">
+                            <div class="p-4 bg-light rounded border">
+                                <div class="mb-3">
+                                    <i class="fas fa-film fa-3x text-primary"></i>
+                                </div>
+                                <h2 class="text-primary">{{ total_movies }}</h2>
+                                <p class="mb-0 fw-bold">Фильм</p>
+                            </div>
+                        </div>
+                        <div class="col-md-3 mb-3">
+                            <div class="p-4 bg-light rounded border">
+                                <div class="mb-3">
+                                    <i class="fas fa-tv fa-3x text-success"></i>
+                                </div>
+                                <h2 class="text-success">{{ total_series }}</h2>
+                                <p class="mb-0 fw-bold">Сериал</p>
+                            </div>
+                        </div>
+                        <div class="col-md-3 mb-3">
+                            <div class="p-4 bg-light rounded border">
+                                <div class="mb-3">
+                                    <i class="fas fa-theater-masks fa-3x text-warning"></i>
+                                </div>
+                                <h2 class="text-warning">{{ total_genres }}</h2>
+                                <p class="mb-0 fw-bold">Жанр</p>
+                            </div>
+                        </div>
+                        <div class="col-md-3 mb-3">
+                            <div class="p-4 bg-light rounded border">
+                                <div class="mb-3">
+                                    <i class="fas fa-globe-americas fa-3x text-info"></i>
+                                </div>
+                                <h2 class="text-info">{{ total_countries }}</h2>
+                                <p class="mb-0 fw-bold">Ел</p>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    {% if user.is_authenticated %}
+                    <div class="row mt-4 text-center">
+                        <div class="col-md-6 mb-3">
+                            <div class="p-3 bg-warning text-dark rounded">
+                                <h4 class="mb-2">
+                                    <i class="fas fa-heart"></i> Сіздің таңдаулылар
+                                </h4>
+                                <p class="mb-0 fs-4">
+                                    {{ user.favorite_set.count }}
+                                </p>
+                            </div>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <div class="p-3 bg-dark text-white rounded">
+                                <h4 class="mb-2">
+                                    <i class="fas fa-user-friends"></i> Барлық пайдаланушылар
+                                </h4>
+                                <p class="mb-0 fs-4">
+                                    {{ total_users }}
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Қосымша мүмкіндіктер -->
+    <div class="row">
+        <div class="col-12">
+            <div class="card shadow border-0">
+                <div class="card-header bg-dark text-white">
+                    <h3 class="mb-0"><i class="fas fa-bolt"></i> Қосымша мүмкіндіктер</h3>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-4 mb-3">
+                            <div class="text-center p-4">
+                                <i class="fas fa-comments fa-3x text-warning mb-3"></i>
+                                <h4>Пікірлер</h4>
+                                <p class="text-muted">Фильмдер мен сериалдарға пікір қалдырыңыз</p>
+                            </div>
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            <div class="text-center p-4">
+                                <i class="fas fa-filter fa-3x text-warning mb-3"></i>
+                                <h4>Кең сүзгілер</h4>
+                                <p class="text-muted">Жанр, ел, жыл және рейтинг бойынша іздеу</p>
+                            </div>
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            <div class="text-center p-4">
+                                <i class="fas fa-key fa-3x text-warning mb-3"></i>
+                                <h4>Қауіпсіздік</h4>
+                                <p class="text-muted">Парольді қалпына келтіру және email растау</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+.hero-slider {
+    box-shadow: 0 5px 15px rgba(0,0,0,0.3);
+    border-radius: 15px;
+    overflow: hidden;
+}
+
+.carousel-item {
+    transition: transform 0.4s cubic-bezier(0.4, 0, 0.2, 1) !important;
+}
+
+.carousel-indicators button {
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    margin: 0 5px;
+    background-color: rgba(255,255,255,0.5);
+    transition: background-color 0.2s ease, transform 0.2s ease !important;
+}
+
+.carousel-indicators button.active {
+    background-color: #ffd700 !important;
+    transform: scale(1.2);
+}
+
+.carousel-control-prev,
+.carousel-control-next {
+    width: 5%;
+    opacity: 0.7;
+    background-color: rgba(0,0,0,0.3);
+    border-radius: 50%;
+    margin: 0 10px;
+    transition: all 0.2s ease !important;
+}
+
+.carousel-control-prev:hover,
+.carousel-control-next:hover {
+    opacity: 1;
+    background-color: rgba(0,0,0,0.5);
+    transform: scale(1.1);
+}
+
+.movies-scroll-container {
+    overflow-x: auto;
+    overflow-y: hidden;
+    white-space: nowrap;
+    scroll-behavior: smooth;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    position: relative;
+    padding: 10px 0;
+}
+
+.movies-scroll-container::-webkit-scrollbar {
+    display: none;
+}
+
+.movies-scroll {
+    display: inline-flex;
+    gap: 20px;
+    padding: 0 10px;
+    transition: transform 0.25s ease !important;
+}
+
+.movie-card-scroll {
+    width: 250px;
+    flex-shrink: 0;
+    white-space: normal;
+    transition: transform 0.2s cubic-bezier(0.4, 0, 0.2, 1) !important;
+}
+
+.movie-card-scroll:hover {
+    transform: translateY(-5px);
+}
+
+.scroll-btn {
+    position: absolute;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 48px;
+    height: 48px;
+    border-radius: 50%;
+    background: #ffd700;
+    border: 2px solid #ffd700;
+    color: #000;
+    font-size: 20px;
+    cursor: pointer;
+    z-index: 9999;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    opacity: 0.9;
+    transition: all 0.2s ease !important;
+    pointer-events: auto;
+}
+
+.scroll-btn:hover {
+    opacity: 1;
+    background-color: #ffd700;
+    transform: translateY(-50%) scale(1.1);
+}
+
+.scroll-btn:active {
+    transform: translateY(-50%) scale(0.95) !important;
+    transition: transform 0.1s ease !important;
+}
+
+.scroll-left {
+    left: -20px;
+}
+
+.scroll-right {
+    right: -20px;
+}
+
+@media (max-width: 768px) {
+    .scroll-btn {
+        display: none;
+    }
+    
+    .movie-card-scroll {
+        width: 200px;
+    }
+    
+    .carousel-item {
+        height: 400px !important;
+        transition: transform 0.3s ease !important;
+    }
+    
+    .carousel-control-prev,
+    .carousel-control-next {
+        width: 40px !important;
+        height: 40px !important;
+        opacity: 0.7;
+    }
+}
+
+.card {
+    transition: transform 0.2s cubic-bezier(0.4, 0, 0.2, 1), box-shadow 0.2s cubic-bezier(0.4, 0, 0.2, 1) !important;
+}
+
+.card:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 10px 20px rgba(0,0,0,0.15) !important;
+}
+
+.btn-warning {
+    background-color: #ffd700;
+    border-color: #ffd700;
+    color: #000;
+    font-weight: 600;
+    transition: all 0.15s ease-in-out !important;
+}
+
+.btn-warning:hover {
+    background-color: #e6c200;
+    border-color: #e6c200;
+    color: #000;
+}
+
+.btn-outline-warning {
+    border-color: #ffd700;
+    color: #ffd700;
+    transition: all 0.15s ease-in-out !important;
+}
+
+.btn-outline-warning:hover {
+    background-color: #ffd700;
+    color: #000;
+}
+
+/* Кескіндердің жүктелу анимациясы */
+img[src] {
+    transition: opacity 0.3s ease !important;
+}
+
+/* Барлық анимацияларды тездету */
+* {
+    animation-duration: 0.3s !important;
+}
+
+.fade {
+    transition: opacity 0.15s linear !important;
+}
+</style>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // 1. Карусельдің жылдамдығын тездету
+    const movieCarousel = document.getElementById('movieCarousel');
+    if (movieCarousel) {
+        // Бар болса, Bootstrap carousel объектісін алу
+        const carousel = bootstrap.Carousel.getInstance(movieCarousel) || new bootstrap.Carousel(movieCarousel, {
+            interval: 3500, // 2.5 секунд
+            ride: 'carousel',
+            wrap: true,
+            keyboard: true,
+            pause: 'hover'
+        });
+        
+        // Анимация уақытын қысқарту
+        movieCarousel.style.transition = 'transform 0.7s ease-in-out';
+        
+        // Индикаторларға тез анимация
+        const indicators = movieCarousel.querySelectorAll('.carousel-indicators button');
+        indicators.forEach((indicator) => {
+            indicator.style.transition = 'background-color 0.2s ease';
+        });
+        
+        // Touch swipe жылдамдығын арттыру
+        let touchStartX = 0;
+        let touchEndX = 0;
+        
+        movieCarousel.addEventListener('touchstart', function(e) {
+            touchStartX = e.changedTouches[0].screenX;
+        });
+        
+        movieCarousel.addEventListener('touchend', function(e) {
+            touchEndX = e.changedTouches[0].screenX;
+            handleSwipe();
+        });
+        
+        function handleSwipe() {
+            const swipeThreshold = 30; // Қысқартылған минималды қашықтық
+            
+            if (touchStartX - touchEndX > swipeThreshold) {
+                carousel.next(); // Солға swipe
+            } else if (touchEndX - touchStartX > swipeThreshold) {
+                carousel.prev(); // Оңға swipe
+            }
+        }
+    }
+    
+    // 2. Карточкалардың жылжыту функциясын тездету
+    function setupScroll(containerId, leftBtnId, rightBtnId) {
+        const container = document.getElementById(containerId);
+        const leftBtn = document.getElementById(leftBtnId);
+        const rightBtn = document.getElementById(rightBtnId);
+
+        if (!container || !leftBtn || !rightBtn) return;
+
+        // Жылжыту қадамын арттыру
+        const scrollAmount = 600;
+
+        leftBtn.addEventListener('click', () => {
+            container.scrollBy({
+                left: -scrollAmount,
+                behavior: 'smooth'
+            });
+        });
+
+        rightBtn.addEventListener('click', () => {
+            container.scrollBy({
+                left: scrollAmount,
+                behavior: 'smooth'
+            });
+        });
+        
+        // Мобильді құрылғылар үшін swipe
+        let isScrolling = false;
+        let startX = 0;
+        let scrollLeft = 0;
+        
+        container.addEventListener('touchstart', (e) => {
+            isScrolling = true;
+            startX = e.touches[0].pageX;
+            scrollLeft = container.scrollLeft;
+        });
+        
+        container.addEventListener('touchmove', (e) => {
+            if (!isScrolling) return;
+            e.preventDefault();
+            
+            const x = e.touches[0].pageX;
+            const walk = (x - startX) * 3; // Жылдамдықты арттыру
+            container.scrollLeft = scrollLeft - walk;
+        });
+        
+        container.addEventListener('touchend', () => {
+            isScrolling = false;
+        });
+    }
+
+    // 3. Жылжыту функцияларын шақыру
+    setupScroll('moviesContainer', 'moviesLeft', 'moviesRight');
+    setupScroll('seriesContainer', 'seriesLeft', 'seriesRight');
+    
+    // 4. Кескіндердің жүктелу анимациясын тездету
+    const images = document.querySelectorAll('img[src]');
+    images.forEach(img => {
+        if (img.complete) {
+            img.style.opacity = '1';
+        } else {
+            img.addEventListener('load', function() {
+                this.style.opacity = '1';
+            });
+            img.style.opacity = '0';
+        }
+    });
+    
+    // 5. Барлық кнопкалардың анимациясын тездету
+    const allButtons = document.querySelectorAll('button, a.btn');
+    allButtons.forEach(button => {
+        button.style.transition = 'all 0.15s ease-in-out';
+        button.addEventListener('click', function() {
+            this.style.transform = 'scale(0.97)';
+            setTimeout(() => {
+                this.style.transform = '';
+            }, 150);
+        });
+    });
+    
+    // 6. Progressive enhancement - жақсартылған перформанс
+    if ('IntersectionObserver' in window) {
+        const lazyLoadObserver = new IntersectionObserver((entries) => {
+            entries.forEach(entry => {
+                if (entry.isIntersecting) {
+                    const img = entry.target;
+                    if (img.dataset.src) {
+                        img.src = img.dataset.src;
+                        img.removeAttribute('data-src');
+                    }
+                    lazyLoadObserver.unobserve(img);
+                }
+            });
+        });
+        
+        // Келешекте lazy loading қосу үшін
+        const lazyImages = document.querySelectorAll('img[data-src]');
+        lazyImages.forEach(img => lazyLoadObserver.observe(img));
+    }
+});
+
+// 7. Window scroll перформансын жақсарту
+let scrollTimeout;
+window.addEventListener('scroll', function() {
+    // Debounce техникасы
+    clearTimeout(scrollTimeout);
+    scrollTimeout = setTimeout(() => {
+        // Параллакс эффектісін тездету
+        const scrolled = window.pageYOffset;
+        const parallaxElements = document.querySelectorAll('.parallax');
+        
+        parallaxElements.forEach(element => {
+            const speed = 0.2;
+            const yPos = -(scrolled * speed);
+            element.style.transform = `translateY(${yPos}px)`;
+            element.style.transition = 'transform 0.1s ease-out';
+        });
+    }, 10);
+});
+</script>
+{% endblock %}

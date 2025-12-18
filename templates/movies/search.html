@@ -1,0 +1,147 @@
+<!-- templates/movies/search.html -->
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Іздеу - QazaqFilm{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-12">
+        <h1><i class="fas fa-search"></i> Іздеу нәтижелері</h1>
+        
+        <form method="get" class="mt-3">
+            <div class="input-group">
+                <input type="text" class="form-control form-control-lg" name="q" 
+                       value="{{ query }}" placeholder="Фильм немесе сериал іздеу...">
+                <button class="btn btn-primary btn-lg" type="submit">
+                    <i class="fas fa-search"></i> Іздеу
+                </button>
+            </div>
+        </form>
+        
+        {% if query %}
+        <p class="mt-3">
+            <span class="badge bg-info">{{ movies_count|add:series_count }}</span> нәтиже табылды
+            {% if movies_count %} (<span class="badge bg-primary">{{ movies_count }}</span> фильм,{% endif %}
+            {% if series_count %} <span class="badge bg-success">{{ series_count }}</span> сериал){% endif %}
+        </p>
+        {% endif %}
+    </div>
+</div>
+
+{% if query %}
+{% if movies or series %}
+<div class="row">
+    {% if movies %}
+    <div class="col-12 mb-5">
+        <h3 class="mb-4"><i class="fas fa-film"></i> Фильмдер ({{ movies_count }})</h3>
+        <div class="row">
+            {% for movie in movies|slice:":8" %}
+            <div class="col-md-3 col-sm-6 mb-4">
+                <div class="card h-100">
+                    <div class="position-relative">
+                        {% if movie.poster %}
+                        <img src="{{ movie.poster.url }}" class="card-img-top" alt="{{ movie.title }}" style="height: 300px; object-fit: cover;">
+                        {% else %}
+                        <div class="card-img-top d-flex align-items-center justify-content-center bg-light" style="height: 300px;">
+                            <i class="fas fa-film fa-4x text-muted"></i>
+                        </div>
+                        {% endif %}
+                        <span class="position-absolute top-0 end-0 bg-warning text-dark px-2 py-1 m-2 rounded">
+                            <i class="fas fa-star"></i> {{ movie.rating|floatformat:1 }}
+                        </span>
+                    </div>
+                    <div class="card-body">
+                        <h5 class="card-title">{{ movie.title }}</h5>
+                        <p class="card-text">
+                            <small class="text-muted">
+                                {{ movie.year }} • {{ movie.duration }} мин
+                            </small>
+                        </p>
+                    </div>
+                    <div class="card-footer bg-transparent">
+                        <a href="{% url 'movie_detail' movie.pk %}" class="btn btn-sm btn-primary w-100">
+                            <i class="fas fa-info-circle"></i> Толығырақ
+                        </a>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        
+        {% if movies_count > 8 %}
+        <div class="text-center">
+            <a href="{% url 'movie_list' %}?q={{ query }}" class="btn btn-outline-primary">
+                Барлық фильмдерді көру ({{ movies_count }})
+            </a>
+        </div>
+        {% endif %}
+    </div>
+    {% endif %}
+    
+    {% if series %}
+    <div class="col-12">
+        <h3 class="mb-4"><i class="fas fa-tv"></i> Сериалдар ({{ series_count }})</h3>
+        <div class="row">
+            {% for series in series|slice:":8" %}
+            <div class="col-md-3 col-sm-6 mb-4">
+                <div class="card h-100">
+                    <div class="position-relative">
+                        {% if series.poster %}
+                        <img src="{{ series.poster.url }}" class="card-img-top" alt="{{ series.title }}" style="height: 300px; object-fit: cover;">
+                        {% else %}
+                        <div class="card-img-top d-flex align-items-center justify-content-center bg-light" style="height: 300px;">
+                            <i class="fas fa-tv fa-4x text-muted"></i>
+                        </div>
+                        {% endif %}
+                        <span class="position-absolute top-0 end-0 bg-warning text-dark px-2 py-1 m-2 rounded">
+                            <i class="fas fa-star"></i> {{ series.rating|floatformat:1 }}
+                        </span>
+                    </div>
+                    <div class="card-body">
+                        <h5 class="card-title">{{ series.title }}</h5>
+                        <p class="card-text">
+                            <small class="text-muted">
+                                {{ series.year }} • {{ series.seasons }} маусым
+                            </small>
+                        </p>
+                    </div>
+                    <div class="card-footer bg-transparent">
+                        <a href="{% url 'series_detail' series.pk %}" class="btn btn-sm btn-primary w-100">
+                            <i class="fas fa-info-circle"></i> Толығырақ
+                        </a>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        
+        {% if series_count > 8 %}
+        <div class="text-center">
+            <a href="{% url 'series_list' %}?q={{ query }}" class="btn btn-outline-primary">
+                Барлық сериалдарды көру ({{ series_count }})
+            </a>
+        </div>
+        {% endif %}
+    </div>
+    {% endif %}
+</div>
+{% else %}
+<div class="text-center py-5">
+    <div class="mb-4">
+        <i class="fas fa-search fa-5x text-muted"></i>
+    </div>
+    <h3>"{{ query }}" бойынша ештеңе табылмады</h3>
+    <p class="lead">Басқа сөзбен іздеп көріңіз</p>
+</div>
+{% endif %}
+{% else %}
+<div class="text-center py-5">
+    <div class="mb-4">
+        <i class="fas fa-search fa-5x text-muted"></i>
+    </div>
+    <h3>Не іздеп жатқаныңызды енгізіңіз</h3>
+    <p class="lead">Фильмдер мен сериалдардың атауы, актерлері немесе режиссерлері бойынша іздеу</p>
+</div>
+{% endif %}
+{% endblock %}

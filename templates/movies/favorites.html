@@ -1,0 +1,137 @@
+<!-- favorites.html файлын толық осымен ауыстырыңыз -->
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Таңдаулылар - QazaqFilm{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-12">
+        <h1><i class="fas fa-heart text-danger"></i> Менің таңдаулым</h1>
+        <p class="lead">Сіз сақтаған фильмдер мен сериалдар</p>
+    </div>
+</div>
+
+{% if favorites %}
+<div class="row">
+    {% for favorite in favorites %}
+        <!-- Фильмдер үшін -->
+        {% if favorite.movie %}
+        <div class="col-md-4 col-lg-3 mb-4">
+            <div class="card h-100">
+                <div class="position-relative">
+                    {% if favorite.movie.poster %}
+                    <img src="{{ favorite.movie.poster.url }}" class="card-img-top" alt="{{ favorite.movie.title }}" style="height: 250px; object-fit: cover;">
+                    {% else %}
+                    <div class="card-img-top d-flex align-items-center justify-content-center bg-light" style="height: 250px;">
+                        <i class="fas fa-film fa-3x text-muted"></i>
+                    </div>
+                    {% endif %}
+                    <span class="position-absolute top-0 end-0 bg-warning text-dark px-2 py-1 m-2 rounded">
+                        <i class="fas fa-star"></i> {{ favorite.movie.rating|floatformat:1 }}
+                    </span>
+                    <span class="position-absolute top-0 start-0 bg-secondary text-white px-2 py-1 m-2 rounded">
+                        Фильм
+                    </span>
+                </div>
+                <div class="card-body">
+                    <h5 class="card-title">{{ favorite.movie.title }}</h5>
+                    <p class="card-text">
+                        <small class="text-muted">
+                            {{ favorite.movie.year }} • {{ favorite.movie.duration }} мин
+                        </small>
+                    </p>
+                    <div class="mb-2">
+                        {% for genre in favorite.movie.genres.all|slice:":2" %}
+                        <span class="badge bg-light text-dark border">{{ genre.name }}</span>
+                        {% endfor %}
+                    </div>
+                </div>
+                <div class="card-footer bg-transparent">
+                    <div class="d-flex justify-content-between">
+                        <a href="{% url 'movie_detail' favorite.movie.pk %}" 
+                           class="btn btn-sm btn-primary">
+                            <i class="fas fa-info-circle"></i> Толығырақ
+                        </a>
+                        <a href="{% url 'toggle_favorite' 'movie' favorite.movie.pk %}" 
+                           class="btn btn-sm btn-danger">
+                            <i class="fas fa-heart-broken"></i> Өшіру
+                        </a>
+                    </div>
+                    <small class="text-muted d-block mt-2">
+                        <i class="far fa-clock"></i> {{ favorite.created_at|date:"d.m.Y" }}
+                    </small>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Сериалдар үшін -->
+        {% elif favorite.series %}
+        <div class="col-md-4 col-lg-3 mb-4">
+            <div class="card h-100">
+                <div class="position-relative">
+                    {% if favorite.series.poster %}
+                    <img src="{{ favorite.series.poster.url }}" class="card-img-top" alt="{{ favorite.series.title }}" style="height: 250px; object-fit: cover;">
+                    {% else %}
+                    <div class="card-img-top d-flex align-items-center justify-content-center bg-light" style="height: 250px;">
+                        <i class="fas fa-tv fa-3x text-muted"></i>
+                    </div>
+                    {% endif %}
+                    <span class="position-absolute top-0 end-0 bg-warning text-dark px-2 py-1 m-2 rounded">
+                        <i class="fas fa-star"></i> {{ favorite.series.rating|floatformat:1 }}
+                    </span>
+                    <span class="position-absolute top-0 start-0 bg-secondary text-white px-2 py-1 m-2 rounded">
+                        Сериал
+                    </span>
+                </div>
+                <div class="card-body">
+                    <h5 class="card-title">{{ favorite.series.title }}</h5>
+                    <p class="card-text">
+                        <small class="text-muted">
+                            {{ favorite.series.year }} • {{ favorite.series.seasons }} маусым
+                        </small>
+                    </p>
+                    <div class="mb-2">
+                        {% for genre in favorite.series.genres.all|slice:":2" %}
+                        <span class="badge bg-light text-dark border">{{ genre.name }}</span>
+                        {% endfor %}
+                    </div>
+                </div>
+                <div class="card-footer bg-transparent">
+                    <div class="d-flex justify-content-between">
+                        <a href="{% url 'series_detail' favorite.series.pk %}" 
+                           class="btn btn-sm btn-primary">
+                            <i class="fas fa-info-circle"></i> Толығырақ
+                        </a>
+                        <a href="{% url 'toggle_favorite' 'series' favorite.series.pk %}" 
+                           class="btn btn-sm btn-danger">
+                            <i class="fas fa-heart-broken"></i> Өшіру
+                        </a>
+                    </div>
+                    <small class="text-muted d-block mt-2">
+                        <i class="far fa-clock"></i> {{ favorite.created_at|date:"d.m.Y" }}
+                    </small>
+                </div>
+            </div>
+        </div>
+        {% endif %}
+    {% endfor %}
+</div>
+{% else %}
+<div class="text-center py-5">
+    <div class="mb-4">
+        <i class="fas fa-heart-broken fa-5x text-muted"></i>
+    </div>
+    <h3>Таңдаулылар тізімі бос</h3>
+    <p class="lead">Фильмдер немесе сериалдарды таңдаулыларға қосыңыз</p>
+    <div class="mt-4">
+        <a href="{% url 'movie_list' %}" class="btn btn-primary me-2">
+            <i class="fas fa-film"></i> Фильмдерге өту
+        </a>
+        <a href="{% url 'series_list' %}" class="btn btn-primary">
+            <i class="fas fa-tv"></i> Сериалдарға өту
+        </a>
+    </div>
+</div>
+{% endif %}
+{% endblock %}

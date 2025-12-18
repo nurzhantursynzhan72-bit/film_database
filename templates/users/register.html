@@ -1,0 +1,133 @@
+<!-- templates/users/register.html -->
+{% extends 'base.html' %}
+{% load crispy_forms_tags %}
+
+{% block title %}Тіркелу - QazaqFilm{% endblock %}
+
+{% block content %}
+<div class="register-container">
+    <div class="card auth-card shadow">
+        <div class="auth-header">
+            <h3 class="mb-0"><i class="fas fa-user-plus"></i> Тіркелу</h3>
+            <p class="mb-0">Жаңа есептік жазба жасаңыз</p>
+        </div>
+        <div class="auth-body">
+            <form method="post" novalidate>
+                {% csrf_token %}
+                
+                <div class="row">
+                    <div class="col-md-12 mb-3">
+                        {{ form.username|as_crispy_field }}
+                    </div>
+                    
+                    <div class="col-md-12 mb-3">
+                        {{ form.email|as_crispy_field }}
+                    </div>
+                    
+                    <div class="col-md-12 mb-3">
+                        {{ form.age_rating|as_crispy_field }}
+                        <small class="form-text text-muted">
+                            Жас ерекшелігі сізге ұсынылатын контентті анықтайды
+                        </small>
+                    </div>
+                    
+                    <div class="col-md-6 mb-3">
+                        {{ form.password1|as_crispy_field }}
+                    </div>
+                    
+                    <div class="col-md-6 mb-4">
+                        {{ form.password2|as_crispy_field }}
+                    </div>
+                </div>
+                
+                <div class="mb-4">
+                    <div class="form-check">
+                        <input class="form-check-input" type="checkbox" id="terms" required>
+                        <label class="form-check-label" for="terms">
+                            Мен <a href="#" class="text-primary">Қолдану шарттарын</a> және 
+                            <a href="#" class="text-primary">Жекелік саясатын</a> қабылдаймын
+                        </label>
+                    </div>
+                </div>
+                
+                <div class="d-grid gap-2">
+                    <button type="submit" class="btn btn-primary btn-lg">
+                        <i class="fas fa-user-check"></i> Тіркелу
+                    </button>
+                </div>
+                
+                <div class="text-center mt-4">
+                    <p class="mb-0">Есептік жазбаңыз бар ма?</p>
+                    <a href="{% url 'login' %}" class="btn btn-outline-primary mt-2">
+                        <i class="fas fa-sign-in-alt"></i> Кіру
+                    </a>
+                </div>
+            </form>
+        </div>
+    </div>
+    
+    <div class="card mt-4">
+        <div class="card-body">
+            <h5 class="card-title"><i class="fas fa-info-circle"></i> Жас ерекшелігі туралы</h5>
+            <ul class="list-unstyled">
+                <li><span class="badge bg-secondary">0+</span> - Барлық жас топтары үшін</li>
+                <li><span class="badge bg-secondary">6+</span> - 6 жасқа толғандар үшін</li>
+                <li><span class="badge bg-secondary">12+</span> - 12 жасқа толғандар үшін</li>
+                <li><span class="badge bg-secondary">16+</span> - 16 жасқа толғандар үшін</li>
+                <li><span class="badge bg-secondary">18+</span> - 18 жасқа толғандар үшін</li>
+            </ul>
+            <p class="card-text small text-muted">
+                Жас ерекшелігі сізге ұсынылатын фильмдер мен сериалдарды анықтайды. 
+                Сіз тек өз жас ерекшелігіңізге және одан төменгі рейтингілі контентті көре аласыз.
+            </p>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const ageRatingField = document.getElementById('id_age_rating');
+    const termsCheckbox = document.getElementById('terms');
+    const submitButton = document.querySelector('button[type="submit"]');
+    
+    // Жас ерекшелігі түсініктемесі
+    const ageDescriptions = {
+        '0+': 'Барлық жас топтары үшін қолайлы контент',
+        '6+': '6 жасқа дейінгі балаларға қолайсыз контент болуы мүмкін',
+        '12+': '12 жасқа дейінгі балаларға қолайсыз контент',
+        '16+': '16 жасқа дейінгі жасөспірімдерге қолайсыз контент',
+        '18+': 'Тек ересектерге арналған контент'
+    };
+    
+    ageRatingField.addEventListener('change', function() {
+        const selectedValue = this.value;
+        const description = ageDescriptions[selectedValue];
+        
+        let helpText = document.getElementById('age-rating-help');
+        if (!helpText) {
+            helpText = document.createElement('small');
+            helpText.id = 'age-rating-help';
+            helpText.className = 'form-text text-muted mt-1';
+            this.parentNode.appendChild(helpText);
+        }
+        helpText.textContent = description;
+    });
+    
+    // Тіркелу түймесін бақылау
+    submitButton.addEventListener('click', function(e) {
+        if (!termsCheckbox.checked) {
+            e.preventDefault();
+            alert('Қолдану шарттарын қабылдауыңыз керек!');
+            termsCheckbox.focus();
+        }
+    });
+    
+    // Бірінші жолды инициализациялау
+    if (ageRatingField.value) {
+        ageRatingField.dispatchEvent(new Event('change'));
+    }
+});
+</script>
+{% endblock %}

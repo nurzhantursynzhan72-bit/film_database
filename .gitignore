@@ -1,0 +1,29 @@
+﻿# Django
+*.pyc
+__pycache__/
+*.sqlite3
+db.sqlite3
+
+# Environment
+.env
+.venv/
+venv/
+env/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Статические файлы (не коммитить медиа и статикфайлы)
+media/
+staticfiles/
+sent_emails/
+
+# Логи
+*.log
+
+# Операционная система
+.DS_Store
+Thumbs.db
