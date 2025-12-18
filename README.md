@@ -1,2 +1,2 @@
 # film_database
-Django-based film database application with movies, series, favorites and reviews
+A website for creating a Django-based movie database with movies, TV series, favorites, and reviews
